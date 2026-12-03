@@ -10,4 +10,7 @@ public interface HorarioMedicoRepository extends JpaRepository<HorarioMedico, Lo
 
     /** Bloques activos de un médico en un día (1 = lunes … 7 = domingo). */
     List<HorarioMedico> findByMedicoIdAndDiaSemanaAndActivoTrueOrderByHoraInicioAsc(Long idMedico, int diaSemana);
+
+    /** Semana completa de un médico, ordenada por día y hora (RF007). */
+    List<HorarioMedico> findByMedicoIdAndActivoTrueOrderByDiaSemanaAscHoraInicioAsc(Long idMedico);
 }
