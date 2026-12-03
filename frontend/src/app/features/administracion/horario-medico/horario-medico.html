@@ -1,0 +1,145 @@
+<section class="ficha" aria-labelledby="titulo-horario">
+  <div class="barra mb-3">
+    <div>
+      <h2 id="titulo-horario" class="h6 fw-bold mb-0">Horario de {{ medico().nombreCompleto }}</h2>
+      <p class="small text-secondary mb-0">
+        {{ medico().especialidad }} · citas de {{ duracionMin() }} min ·
+        {{ horasSemanales() }} h por semana
+        @if (!medico().activo) {
+          · <span class="text-danger">médico dado de baja</span>
+        }
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn-close"
+      aria-label="Cerrar horario"
+      (click)="cerrado.emit()"
+    ></button>
+  </div>
+
+  @if (cargando()) {
+    <p class="text-secondary small">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Cargando horario…
+    </p>
+  } @else if (errorCarga()) {
+    <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3 py-2" role="alert">
+      <span>{{ errorCarga() }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargar()">
+        Reintentar
+      </button>
+    </div>
+  } @else {
+    <div class="table-responsive mb-3">
+      <table class="table table-sm align-middle mb-0">
+        <tbody>
+          @for (dia of semana(); track dia.valor) {
+            <tr>
+              <th scope="row" class="small" style="width: 110px">{{ dia.nombre }}</th>
+              <td>
+                @for (b of dia.bloques; track b.id) {
+                  <span
+                    class="badge rounded-pill me-2 mb-1 p-2"
+                    [class.text-bg-primary]="editandoId() === b.id"
+                    [class.text-bg-light]="editandoId() !== b.id"
+                    [class.border]="editandoId() !== b.id"
+                  >
+                    {{ horaCorta(b.horaInicio) }}–{{ horaCorta(b.horaFin) }}
+                    <button
+                      type="button"
+                      class="btn btn-link btn-sm p-0 ms-2 align-baseline"
+                      (click)="editar(b)"
+                      [attr.aria-label]="'Editar ' + dia.nombre + ' ' + horaCorta(b.horaInicio)"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-link btn-sm p-0 ms-2 align-baseline text-danger"
+                      (click)="quitar(b)"
+                      [disabled]="procesandoId() === b.id"
+                      [attr.aria-label]="'Quitar ' + dia.nombre + ' ' + horaCorta(b.horaInicio)"
+                    >
+                      Quitar
+                    </button>
+                  </span>
+                } @empty {
+                  <span class="small text-secondary">No atiende</span>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <p class="small fw-semibold mb-2">
+        {{ editandoId() === null ? 'Agregar bloque' : 'Modificar bloque' }}
+      </p>
+      <div class="row g-2 align-items-end">
+        <div class="col-12 col-sm-4">
+          <label for="hor-dia" class="form-label small">Día</label>
+          <select id="hor-dia" class="form-select form-select-sm" formControlName="diaSemana">
+            @for (dia of dias; track dia.valor) {
+              <option [ngValue]="dia.valor">{{ dia.nombre }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-6 col-sm-3">
+          <label for="hor-inicio" class="form-label small">Desde</label>
+          <input
+            id="hor-inicio"
+            type="time"
+            step="300"
+            class="form-control form-control-sm"
+            formControlName="horaInicio"
+          />
+        </div>
+        <div class="col-6 col-sm-3">
+          <label for="hor-fin" class="form-label small">Hasta</label>
+          <input
+            id="hor-fin"
+            type="time"
+            step="300"
+            class="form-control form-control-sm"
+            formControlName="horaFin"
+            [class.is-invalid]="form.invalid && form.touched"
+          />
+        </div>
+        <div class="col-12 col-sm-2 d-grid">
+          <button type="submit" class="btn btn-vitalis btn-sm" [disabled]="guardando()">
+            {{ editandoId() === null ? 'Agregar' : 'Guardar' }}
+          </button>
+        </div>
+      </div>
+
+      @if (form.touched && form.hasError('rangoInvertido')) {
+        <p class="small text-danger mt-2 mb-0">La hora "hasta" debe ser posterior a "desde".</p>
+      } @else if (form.touched && form.hasError('bloqueCorto')) {
+        <p class="small text-danger mt-2 mb-0">
+          El bloque debe durar al menos {{ duracionMin() }} minutos (una cita).
+        </p>
+      }
+      @if (editandoId() !== null) {
+        <button type="button" class="btn btn-link btn-sm px-0 mt-1" (click)="nuevoBloque()">
+          Cancelar edición
+        </button>
+      }
+
+      @if (errorForm(); as e) {
+        <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+          {{ e.mensaje }}
+          @if (e.detalles.length) {
+            <ul class="mb-0 mt-1 small">
+              @for (detalle of e.detalles; track detalle) {
+                <li>{{ detalle }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+    </form>
+  }
+</section>

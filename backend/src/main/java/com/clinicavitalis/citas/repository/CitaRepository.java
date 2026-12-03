@@ -74,6 +74,32 @@ public interface CitaRepository extends JpaRepository<Cita, Long> {
         return cambiarEstadoVencidas(EstadoCita.PENDIENTE, EstadoCita.EXPIRADA, ahora);
     }
 
+    /**
+     * Citas de un médico que todavía no ocurren y siguen vigentes. El mantenimiento
+     * (RF006, RF007) las revisa antes de dar de baja al médico o de cambiar su horario.
+     */
+    @Query("""
+            select c from Cita c
+            where c.medico.id = :idMedico and c.estado in :estados
+              and (c.fecha > :hoy or (c.fecha = :hoy and c.hora >= :hora))
+            order by c.fecha, c.hora
+            """)
+    List<Cita> futurasDelMedico(@Param("idMedico") Long idMedico,
+                                @Param("estados") Collection<EstadoCita> estados,
+                                @Param("hoy") LocalDate hoy,
+                                @Param("hora") LocalTime hora);
+
+    /** Cuántas citas vigentes y futuras tiene una especialidad (RF005). */
+    @Query("""
+            select count(c) from Cita c
+            where c.medico.especialidad.id = :idEspecialidad and c.estado in :estados
+              and (c.fecha > :hoy or (c.fecha = :hoy and c.hora >= :hora))
+            """)
+    long contarFuturasDeEspecialidad(@Param("idEspecialidad") Long idEspecialidad,
+                                     @Param("estados") Collection<EstadoCita> estados,
+                                     @Param("hoy") LocalDate hoy,
+                                     @Param("hora") LocalTime hora);
+
     /** Conteo de citas por especialidad y estado para el reporte R01 (RF016). */
     @Query("""
             select new com.clinicavitalis.citas.dto.ConteoEstadoDTO(e.nombre, c.estado, count(c))

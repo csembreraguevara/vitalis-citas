@@ -50,6 +50,14 @@ export const routes: Routes = [
         data: { roles: ['ADMIN'] },
         title: 'Reportes · Clínica Vitalis',
       },
+      {
+        path: 'administracion',
+        loadComponent: () =>
+          import('./features/administracion/administracion').then((m) => m.Administracion),
+        canActivate: [rolGuard],
+        data: { roles: ['ADMIN'] },
+        title: 'Administración · Clínica Vitalis',
+      },
       { path: 'sin-permiso', component: SinPermiso, title: 'Sin permiso · Clínica Vitalis' },
     ],
   },

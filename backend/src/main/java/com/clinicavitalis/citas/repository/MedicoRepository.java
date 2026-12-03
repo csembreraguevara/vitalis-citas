@@ -22,4 +22,20 @@ public interface MedicoRepository extends JpaRepository<Medico, Long> {
 
     @Query("select m from Medico m join fetch m.especialidad where m.id = :id")
     Optional<Medico> buscarConEspecialidad(@Param("id") Long id);
+
+    /** Todos los médicos, activos e inactivos, para el mantenimiento (RF006). */
+    @Query("""
+            select m from Medico m join fetch m.especialidad e
+            where (:idEspecialidad is null or e.id = :idEspecialidad)
+            order by m.apellidos, m.nombres
+            """)
+    List<Medico> buscarTodos(@Param("idEspecialidad") Long idEspecialidad);
+
+    Optional<Medico> findByCmp(String cmp);
+
+    long countByEspecialidadIdAndActivoTrue(Long idEspecialidad);
+
+    /** Médicos activos por especialidad: cada fila es {idEspecialidad, cantidad}. */
+    @Query("select m.especialidad.id, count(m) from Medico m where m.activo = true group by m.especialidad.id")
+    List<Object[]> contarActivosPorEspecialidad();
 }

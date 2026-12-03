@@ -1,0 +1,43 @@
+/* Estilos compartidos por las pantallas de administración. */
+:host {
+  display: block;
+  max-width: 1000px;
+}
+
+.barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.ficha {
+  background: #fff;
+  border: 1px solid var(--bs-border-color);
+  border-radius: 0.75rem;
+  padding: 1.25rem;
+}
+
+.table {
+  border: 1px solid var(--bs-border-color);
+
+  thead th {
+    font-weight: 600;
+    font-size: 0.85rem;
+    color: var(--bs-secondary-color);
+  }
+}
+
+.inactivo td {
+  color: var(--bs-secondary-color);
+}
+
+.vacio {
+  padding: 2rem 1.5rem;
+  text-align: center;
+  color: var(--bs-secondary-color);
+  background: #fff;
+  border: 1px dashed var(--bs-border-color);
+  border-radius: 0.75rem;
+}
