@@ -1,0 +1,258 @@
+<div class="barra mb-3">
+  <div class="d-flex flex-wrap gap-2">
+    <label class="visually-hidden" for="filtro-esp">Especialidad</label>
+    <select
+      id="filtro-esp"
+      class="form-select form-select-sm w-auto"
+      [ngModel]="filtroEspecialidad()"
+      (ngModelChange)="filtroEspecialidad.set($event)"
+    >
+      <option [ngValue]="null">Todas las especialidades</option>
+      @for (esp of especialidades(); track esp.id) {
+        <option [ngValue]="esp.id">{{ esp.nombre }}{{ esp.activo ? '' : ' (de baja)' }}</option>
+      }
+    </select>
+    <label class="visually-hidden" for="buscar-med">Buscar</label>
+    <input
+      id="buscar-med"
+      type="search"
+      class="form-control form-control-sm w-auto"
+      placeholder="Buscar por nombre o CMP"
+      [ngModel]="busqueda()"
+      (ngModelChange)="busqueda.set($event)"
+    />
+  </div>
+  @if (editando() === null) {
+    <button type="button" class="btn btn-vitalis btn-sm px-3" (click)="nuevo()">
+      + Nuevo médico
+    </button>
+  }
+</div>
+
+@if (aviso(); as a) {
+  <div class="alert alert-{{ a.tipo }} py-2" role="status">{{ a.texto }}</div>
+}
+
+@if (editando() !== null) {
+  <section class="ficha mb-4" aria-labelledby="titulo-med">
+    <h2 id="titulo-med" class="h6 fw-bold mb-3">
+      {{ editando() === 0 ? 'Registrar médico' : 'Modificar médico' }}
+    </h2>
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <div class="row g-3">
+        <div class="col-6 col-md-3">
+          <label for="med-cmp" class="form-label small">CMP *</label>
+          <input
+            id="med-cmp"
+            inputmode="numeric"
+            maxlength="6"
+            class="form-control"
+            formControlName="cmp"
+            [class.is-invalid]="invalido('cmp')"
+          />
+          <div class="invalid-feedback">Entre 4 y 6 dígitos.</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <label for="med-consultorio" class="form-label small">Consultorio *</label>
+          <input
+            id="med-consultorio"
+            class="form-control"
+            formControlName="consultorio"
+            placeholder="C-104"
+            [class.is-invalid]="invalido('consultorio')"
+          />
+          <div class="invalid-feedback">Ingresa el consultorio.</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="med-especialidad" class="form-label small">Especialidad *</label>
+          <select
+            id="med-especialidad"
+            class="form-select"
+            formControlName="idEspecialidad"
+            [class.is-invalid]="invalido('idEspecialidad')"
+          >
+            <option [ngValue]="0" disabled>Elige una especialidad</option>
+            @for (esp of activas(); track esp.id) {
+              <option [ngValue]="esp.id">{{ esp.nombre }}</option>
+            }
+          </select>
+          <div class="invalid-feedback">Elige la especialidad.</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="med-nombres" class="form-label small">Nombres *</label>
+          <input
+            id="med-nombres"
+            class="form-control"
+            formControlName="nombres"
+            autocomplete="off"
+            [class.is-invalid]="invalido('nombres')"
+          />
+          <div class="invalid-feedback">Ingresa los nombres.</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="med-apellidos" class="form-label small">Apellidos *</label>
+          <input
+            id="med-apellidos"
+            class="form-control"
+            formControlName="apellidos"
+            autocomplete="off"
+            [class.is-invalid]="invalido('apellidos')"
+          />
+          <div class="invalid-feedback">Ingresa los apellidos.</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="med-telefono" class="form-label small">Celular (opcional)</label>
+          <input
+            id="med-telefono"
+            type="tel"
+            inputmode="numeric"
+            maxlength="9"
+            class="form-control"
+            formControlName="telefono"
+            [class.is-invalid]="invalido('telefono')"
+          />
+          <div class="invalid-feedback">Debe tener 9 dígitos y empezar con 9.</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="med-email" class="form-label small">Correo (opcional)</label>
+          <input
+            id="med-email"
+            type="email"
+            class="form-control"
+            formControlName="email"
+            autocomplete="off"
+            [class.is-invalid]="invalido('email')"
+          />
+          <div class="invalid-feedback">Revisa el correo.</div>
+        </div>
+      </div>
+
+      @if (errorForm(); as e) {
+        <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+          {{ e.mensaje }}
+          @if (e.detalles.length) {
+            <ul class="mb-0 mt-1 small">
+              @for (detalle of e.detalles; track detalle) {
+                <li>{{ detalle }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-vitalis btn-sm px-3" [disabled]="guardando()">
+          @if (guardando()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          Guardar
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cerrar()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </section>
+}
+
+@if (conHorario(); as medico) {
+  <app-horario-medico
+    class="mb-4"
+    [medico]="medico"
+    [duracionMin]="duracionHorario()"
+    (cerrado)="conHorario.set(null)"
+  />
+}
+
+@switch (estadoVista()) {
+  @case ('cargando') {
+    <p class="text-secondary">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Cargando médicos…
+    </p>
+  }
+  @case ('error') {
+    <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+      <span>{{ errorCarga() }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargar()">
+        Reintentar
+      </button>
+    </div>
+  }
+  @case ('listo') {
+    @if (visibles().length === 0) {
+      <div class="vacio">No hay médicos con ese filtro.</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table align-middle bg-white mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Médico</th>
+              <th scope="col">Especialidad</th>
+              <th scope="col">Contacto</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="text-end">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (m of visibles(); track m.id) {
+              <tr [class.inactivo]="!m.activo" [class.table-active]="conHorario()?.id === m.id">
+                <td>
+                  <span class="fw-semibold">{{ m.nombreCompleto }}</span>
+                  <div class="small text-secondary">CMP {{ m.cmp }} · {{ m.consultorio }}</div>
+                </td>
+                <td>{{ m.especialidad }}</td>
+                <td class="small">
+                  {{ m.telefono ?? '—' }}
+                  @if (m.email) {
+                    <div class="text-secondary">{{ m.email }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="badge {{ m.activo ? 'text-bg-success' : 'text-bg-light border' }}">
+                    {{ m.activo ? 'Activo' : 'De baja' }}
+                  </span>
+                </td>
+                <td class="text-end text-nowrap">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary me-1"
+                    (click)="verHorario(m)"
+                  >
+                    Horario
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary me-1"
+                    (click)="editar(m)"
+                  >
+                    Editar
+                  </button>
+                  @if (m.activo) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      (click)="darDeBaja(m)"
+                      [disabled]="procesandoId() === m.id"
+                    >
+                      Baja
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-success"
+                      (click)="reactivar(m)"
+                      [disabled]="procesandoId() === m.id"
+                    >
+                      Reactivar
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}

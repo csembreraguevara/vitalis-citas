@@ -1,0 +1,180 @@
+<div class="barra mb-3">
+  <div class="form-check form-switch mb-0">
+    <input
+      id="ver-inactivas"
+      class="form-check-input"
+      type="checkbox"
+      [checked]="verInactivas()"
+      (change)="verInactivas.set(!verInactivas())"
+    />
+    <label class="form-check-label small" for="ver-inactivas">
+      Mostrar dadas de baja ({{ inactivas() }})
+    </label>
+  </div>
+  @if (editando() === null) {
+    <button type="button" class="btn btn-vitalis btn-sm px-3" (click)="nueva()">
+      + Nueva especialidad
+    </button>
+  }
+</div>
+
+@if (aviso(); as a) {
+  <div class="alert alert-{{ a.tipo }} py-2" role="status">{{ a.texto }}</div>
+}
+
+@if (editando() !== null) {
+  <section class="ficha mb-4" aria-labelledby="titulo-esp">
+    <h2 id="titulo-esp" class="h6 fw-bold mb-3">
+      {{ editando() === 0 ? 'Nueva especialidad' : 'Modificar especialidad' }}
+    </h2>
+    <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+      <div class="row g-3">
+        <div class="col-12 col-md-8">
+          <label for="esp-nombre" class="form-label small">Nombre *</label>
+          <input
+            id="esp-nombre"
+            class="form-control"
+            formControlName="nombre"
+            autocomplete="off"
+            [class.is-invalid]="invalido('nombre')"
+          />
+          <div class="invalid-feedback">Ingresa el nombre (máximo 60 caracteres).</div>
+        </div>
+        <div class="col-12 col-md-4">
+          <label for="esp-duracion" class="form-label small">Duración de la cita (min) *</label>
+          <input
+            id="esp-duracion"
+            type="number"
+            min="10"
+            max="120"
+            step="5"
+            class="form-control"
+            formControlName="duracionCitaMin"
+            [class.is-invalid]="invalido('duracionCitaMin')"
+          />
+          <div class="invalid-feedback">Entre 10 y 120 minutos.</div>
+        </div>
+        <div class="col-12">
+          <label for="esp-descripcion" class="form-label small">Descripción</label>
+          <textarea
+            id="esp-descripcion"
+            rows="2"
+            maxlength="250"
+            class="form-control"
+            formControlName="descripcion"
+            [class.is-invalid]="invalido('descripcion')"
+          ></textarea>
+          <div class="form-text">{{ form.controls.descripcion.value.length }}/250</div>
+        </div>
+      </div>
+
+      @if (errorForm(); as e) {
+        <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+          {{ e.mensaje }}
+          @if (e.detalles.length) {
+            <ul class="mb-0 mt-1 small">
+              @for (detalle of e.detalles; track detalle) {
+                <li>{{ detalle }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-vitalis btn-sm px-3" [disabled]="guardando()">
+          @if (guardando()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          Guardar
+        </button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cerrar()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  </section>
+}
+
+@switch (estadoVista()) {
+  @case ('cargando') {
+    <p class="text-secondary">
+      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+      Cargando especialidades…
+    </p>
+  }
+  @case ('error') {
+    <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+      <span>{{ errorCarga() }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargar()">
+        Reintentar
+      </button>
+    </div>
+  }
+  @case ('listo') {
+    @if (visibles().length === 0) {
+      <div class="vacio">No hay especialidades registradas.</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table align-middle bg-white mb-0">
+          <thead>
+            <tr>
+              <th scope="col">Especialidad</th>
+              <th scope="col" class="text-center">Duración</th>
+              <th scope="col" class="text-center">Médicos activos</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="text-end">Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (esp of visibles(); track esp.id) {
+              <tr [class.inactivo]="!esp.activo">
+                <td>
+                  <span class="fw-semibold">{{ esp.nombre }}</span>
+                  @if (esp.descripcion) {
+                    <div class="small text-secondary">{{ esp.descripcion }}</div>
+                  }
+                </td>
+                <td class="text-center">{{ esp.duracionCitaMin }} min</td>
+                <td class="text-center">{{ esp.medicosActivos }}</td>
+                <td>
+                  <span class="badge {{ esp.activo ? 'text-bg-success' : 'text-bg-light border' }}">
+                    {{ esp.activo ? 'Activa' : 'De baja' }}
+                  </span>
+                </td>
+                <td class="text-end text-nowrap">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-secondary me-1"
+                    (click)="editar(esp)"
+                  >
+                    Editar
+                  </button>
+                  @if (esp.activo) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      (click)="darDeBaja(esp)"
+                      [disabled]="procesandoId() === esp.id"
+                    >
+                      Dar de baja
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-success"
+                      (click)="reactivar(esp)"
+                      [disabled]="procesandoId() === esp.id"
+                    >
+                      Reactivar
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  }
+}
