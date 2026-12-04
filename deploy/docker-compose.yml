@@ -1,0 +1,74 @@
+# =====================================================================
+# Despliegue de producción de Vitalis Citas (Docker Compose)
+#   web  : nginx con el frontend Angular compilado    -> puerto 8095 del servidor
+#   api  : JAR de Spring Boot empaquetado con Maven   -> solo red interna
+#   db   : MySQL 8.0 con volumen persistente          -> solo red interna
+#   tunel: (opcional) túnel HTTPS de Cloudflare hacia web
+# Uso:
+#   cp .env.example .env    # y completar las claves
+#   docker compose up -d --build
+#   docker compose --profile tunel up -d tunel && docker compose logs tunel | grep trycloudflare
+# =====================================================================
+name: vitalis-prod
+
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?defina DB_ROOT_PASSWORD en .env}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?defina APP_DB_PASSWORD en .env}
+      TZ: America/Lima
+    command: ["--default-time-zone=-05:00", "--character-set-server=utf8mb4",
+              "--collation-server=utf8mb4_unicode_ci", "--skip-character-set-client-handshake"]
+    volumes:
+      - ../docs/vitalis_citas_schema.sql:/docker-entrypoint-initdb.d/01-esquema.sql:ro
+      - ../docs/datos_demo.sql:/docker-entrypoint-initdb.d/02-datos-demo.sql:ro
+      - ./mysql/03-usuario-app.sh:/docker-entrypoint-initdb.d/03-usuario-app.sh:ro
+      - db-datos:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      retries: 30
+
+  api:
+    build:
+      context: ../backend
+      dockerfile: ../deploy/backend.Dockerfile
+    image: vitalis-citas-api:1.0.0
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://db:3306/vitalis_citas?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Lima
+      DB_USER: vitalis_app
+      DB_PASSWORD: ${APP_DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET en .env}
+      # nginx está delante: la IP real del usuario llega en X-Forwarded-For (auditoría).
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      TZ: America/Lima
+    volumes:
+      - api-logs:/opt/vitalis/logs
+
+  web:
+    build:
+      context: ../frontend
+      dockerfile: ../deploy/frontend.Dockerfile
+      additional_contexts:
+        deploy: .
+    image: vitalis-citas-web:1.0.0
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    ports: ["${PUERTO_WEB:-8095}:80"]
+
+  tunel:
+    image: cloudflare/cloudflared:2025.11.1
+    profiles: ["tunel"]
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "--url", "http://web:80"]
+    depends_on: [web]
+
+volumes:
+  db-datos:
+  api-logs:
