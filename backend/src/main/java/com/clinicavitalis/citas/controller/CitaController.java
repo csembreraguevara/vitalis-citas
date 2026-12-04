@@ -3,6 +3,7 @@ package com.clinicavitalis.citas.controller;
 import com.clinicavitalis.citas.dto.CancelarCitaRequestDTO;
 import com.clinicavitalis.citas.dto.CitaDTO;
 import com.clinicavitalis.citas.dto.CitaRequestDTO;
+import com.clinicavitalis.citas.dto.ReprogramarCitaRequestDTO;
 import com.clinicavitalis.citas.entity.Rol;
 import com.clinicavitalis.citas.service.CitaService;
 import jakarta.validation.Valid;
@@ -51,6 +52,15 @@ public class CitaController {
     public CitaDTO cancelar(@PathVariable Long id, @Valid @RequestBody CancelarCitaRequestDTO solicitud,
                             Authentication autenticacion) {
         return citaService.cancelar(id, solicitud.motivo(), autenticacion.getName(), rolDe(autenticacion));
+    }
+
+    /** RF011: el paciente reprograma su cita; recepción, la de cualquier paciente. */
+    @PatchMapping("/{id}/reprogramar")
+    @PreAuthorize("hasAnyRole('PACIENTE', 'RECEPCIONISTA')")
+    public CitaDTO reprogramar(@PathVariable Long id, @Valid @RequestBody ReprogramarCitaRequestDTO solicitud,
+                               Authentication autenticacion) {
+        return citaService.reprogramar(id, solicitud.fecha(), solicitud.hora(), autenticacion.getName(),
+                rolDe(autenticacion));
     }
 
     @GetMapping("/mis-citas")
