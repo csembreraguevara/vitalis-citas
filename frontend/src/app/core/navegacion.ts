@@ -45,8 +45,8 @@ export const OPCIONES_MENU: OpcionMenu[] = [
   {
     ruta: '/administracion',
     titulo: 'Administración',
-    descripcion: 'Especialidades, médicos y sus horarios de atención.',
-    requisito: 'RF005 · RF006 · RF007',
+    descripcion: 'Especialidades, médicos, horarios y cuentas de usuario.',
+    requisito: 'RF003 · RF005 · RF006 · RF007',
     roles: ['ADMIN'],
   },
 ];

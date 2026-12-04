@@ -64,4 +64,17 @@ describe('AdminService', () => {
     service.quitarHorario(11).subscribe();
     expect(http.expectOne(`${api}/horarios/11`).request.method).toBe('DELETE');
   });
+
+  it('RF003: crea una cuenta del personal y la desbloquea', () => {
+    service.crearUsuario({ username: 'recepcion02', password: 'Clave2026', rol: 'RECEPCIONISTA', idMedico: null }).subscribe();
+    const crear = http.expectOne(`${api}/usuarios`);
+    expect(crear.request.method).toBe('POST');
+    expect(crear.request.body.rol).toBe('RECEPCIONISTA');
+    crear.flush({ id: 9 });
+
+    service.cambiarEstadoUsuario(9, 'desbloquear').subscribe();
+    const desbloquear = http.expectOne(`${api}/usuarios/9/desbloquear`);
+    expect(desbloquear.request.method).toBe('PATCH');
+    desbloquear.flush({ id: 9 });
+  });
 });

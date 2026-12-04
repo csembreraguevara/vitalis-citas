@@ -10,6 +10,8 @@ import {
   HorarioRequest,
   MedicoAdmin,
   MedicoRequest,
+  UsuarioAdmin,
+  UsuarioRequest,
 } from '../models/admin.models';
 
 /**
@@ -87,5 +89,24 @@ export class AdminService {
 
   quitarHorario(idHorario: number): Observable<void> {
     return this.http.delete<void>(`${this.api}/horarios/${idHorario}`);
+  }
+
+  // ---------- Usuarios ----------
+
+  usuarios(): Observable<UsuarioAdmin[]> {
+    return this.http.get<UsuarioAdmin[]>(`${this.api}/usuarios`);
+  }
+
+  crearUsuario(datos: UsuarioRequest): Observable<UsuarioAdmin> {
+    return this.http.post<UsuarioAdmin>(`${this.api}/usuarios`, datos);
+  }
+
+  /** accion: activar, desactivar o desbloquear. */
+  cambiarEstadoUsuario(id: number, accion: 'activar' | 'desactivar' | 'desbloquear'): Observable<UsuarioAdmin> {
+    return this.http.patch<UsuarioAdmin>(`${this.api}/usuarios/${id}/${accion}`, {});
+  }
+
+  cambiarClave(id: number, password: string): Observable<UsuarioAdmin> {
+    return this.http.put<UsuarioAdmin>(`${this.api}/usuarios/${id}/clave`, { password });
   }
 }

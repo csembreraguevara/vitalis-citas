@@ -58,3 +58,22 @@ export interface HorarioRequest {
   horaInicio: string;
   horaFin: string;
 }
+
+/** UsuarioDTOs.UsuarioAdmin: cuenta vista por el administrador (sin contraseña). */
+export interface UsuarioAdmin {
+  id: number;
+  username: string;
+  rol: 'PACIENTE' | 'RECEPCIONISTA' | 'MEDICO' | 'ADMIN';
+  activo: boolean;
+  bloqueado: boolean;
+  ultimoAcceso: string | null;
+  vinculo: string | null;
+}
+
+/** Cuerpo de POST /api/admin/usuarios. Los pacientes no se crean aquí. */
+export interface UsuarioRequest {
+  username: string;
+  password: string;
+  rol: 'RECEPCIONISTA' | 'MEDICO' | 'ADMIN';
+  idMedico: number | null;
+}

@@ -1,5 +1,5 @@
 <h1 class="h4 fw-bold mb-1">Administración</h1>
-<p class="text-secondary mb-4">Especialidades, médicos y horarios de atención de la clínica.</p>
+<p class="text-secondary mb-4">Especialidades, médicos, horarios de atención y cuentas de usuario de la clínica.</p>
 
 <ul class="nav nav-tabs mb-4" role="tablist">
   <li class="nav-item" role="presentation">
@@ -26,6 +26,18 @@
       Médicos y horarios
     </button>
   </li>
+  <li class="nav-item" role="presentation">
+    <button
+      type="button"
+      class="nav-link"
+      role="tab"
+      [class.active]="pestana() === 'usuarios'"
+      [attr.aria-selected]="pestana() === 'usuarios'"
+      (click)="pestana.set('usuarios')"
+    >
+      Usuarios
+    </button>
+  </li>
 </ul>
 
 @switch (pestana()) {
@@ -34,5 +46,8 @@
   }
   @case ('medicos') {
     <app-admin-medicos />
+  }
+  @case ('usuarios') {
+    <app-admin-usuarios />
   }
 }

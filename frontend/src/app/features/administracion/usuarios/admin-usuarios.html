@@ -1,0 +1,145 @@
+<div class="barra mb-3">
+  <div class="btn-group btn-group-sm" role="group" aria-label="Filtrar cuentas">
+    <button type="button" class="btn" [class.btn-vitalis]="filtro() === 'PERSONAL'" [class.btn-outline-secondary]="filtro() !== 'PERSONAL'" (click)="filtro.set('PERSONAL')">Personal</button>
+    <button type="button" class="btn" [class.btn-vitalis]="filtro() === 'PACIENTE'" [class.btn-outline-secondary]="filtro() !== 'PACIENTE'" (click)="filtro.set('PACIENTE')">Pacientes</button>
+    <button type="button" class="btn" [class.btn-vitalis]="filtro() === 'TODOS'" [class.btn-outline-secondary]="filtro() !== 'TODOS'" (click)="filtro.set('TODOS')">Todas</button>
+  </div>
+  @if (bloqueados()) {
+    <span class="badge text-bg-warning">{{ bloqueados() }} bloqueada(s) por intentos fallidos</span>
+  }
+  <button type="button" class="btn btn-vitalis btn-sm px-3 ms-auto" (click)="abrir()">+ Nueva cuenta</button>
+</div>
+
+@if (aviso(); as a) {
+  <div class="alert alert-{{ a.tipo }} py-2" role="status">{{ a.texto }}</div>
+}
+
+@if (creando()) {
+  <section class="ficha mb-4" aria-labelledby="titulo-usuario">
+    <h2 id="titulo-usuario" class="h6 fw-bold mb-3">Nueva cuenta del personal</h2>
+    <p class="small text-secondary">Los pacientes crean su propia cuenta en el portal o los registra recepción.</p>
+    <form [formGroup]="form" (ngSubmit)="crear()" novalidate>
+      <div class="row g-3">
+        <div class="col-12 col-md-4">
+          <label for="usr-rol" class="form-label small">Rol *</label>
+          <select id="usr-rol" class="form-select" formControlName="rol">
+            <option value="RECEPCIONISTA">Recepción</option>
+            <option value="MEDICO">Médico</option>
+            <option value="ADMIN">Administrador</option>
+          </select>
+        </div>
+        @if (form.controls.rol.value === 'MEDICO') {
+          <div class="col-12 col-md-8">
+            <label for="usr-medico" class="form-label small">Médico *</label>
+            <select id="usr-medico" class="form-select" formControlName="idMedico">
+              <option [ngValue]="null">Elige un médico sin cuenta</option>
+              @for (m of medicosSinCuenta(); track m.id) {
+                <option [ngValue]="m.id">{{ m.nombreCompleto }} · {{ m.especialidad }}</option>
+              }
+            </select>
+            @if (!medicosSinCuenta().length) {
+              <div class="form-text">Todos los médicos activos ya tienen cuenta.</div>
+            }
+          </div>
+        }
+        <div class="col-12 col-md-6">
+          <label for="usr-username" class="form-label small">Usuario *</label>
+          <input id="usr-username" class="form-control" formControlName="username" autocomplete="off"
+                 [class.is-invalid]="invalido('username')" />
+          <div class="invalid-feedback">Entre 4 y 100 caracteres: letras, números, punto, guion o arroba.</div>
+        </div>
+        <div class="col-12 col-md-6">
+          <label for="usr-password" class="form-label small">Contraseña inicial *</label>
+          <input id="usr-password" type="text" class="form-control" formControlName="password" autocomplete="off"
+                 [class.is-invalid]="invalido('password')" />
+          <div class="invalid-feedback">Al menos 8 caracteres, con letras y números.</div>
+        </div>
+      </div>
+      @if (errorForm(); as e) {
+        <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+          {{ e.mensaje }}
+          @if (e.detalles.length) {
+            <ul class="mb-0 mt-1 small">
+              @for (d of e.detalles; track d) { <li>{{ d }}</li> }
+            </ul>
+          }
+        </div>
+      }
+      <div class="d-flex gap-2 mt-3">
+        <button type="submit" class="btn btn-vitalis btn-sm px-3" [disabled]="guardando()">Crear cuenta</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" (click)="creando.set(false)">Cancelar</button>
+      </div>
+    </form>
+  </section>
+}
+
+@switch (estadoVista()) {
+  @case ('cargando') {
+    <p class="text-secondary"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando cuentas…</p>
+  }
+  @case ('error') {
+    <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+      <span>{{ errorCarga() }}</span>
+      <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargar()">Reintentar</button>
+    </div>
+  }
+  @case ('listo') {
+    <div class="table-responsive">
+      <table class="table align-middle bg-white mb-0">
+        <thead>
+          <tr>
+            <th scope="col">Usuario</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Último acceso</th>
+            <th scope="col">Estado</th>
+            <th scope="col" class="text-end">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of visibles(); track u.id) {
+            <tr [class.inactivo]="!u.activo">
+              <td>
+                <span class="fw-semibold">{{ u.username }}</span>
+                @if (u.username === yo) { <span class="badge text-bg-light border ms-1">Tú</span> }
+                @if (u.vinculo) { <div class="small text-secondary">{{ u.vinculo }}</div> }
+              </td>
+              <td>{{ nombreRol[u.rol] }}</td>
+              <td class="small text-secondary">{{ u.ultimoAcceso ? (u.ultimoAcceso | date: 'dd/MM/yyyy HH:mm') : 'Nunca' }}</td>
+              <td>
+                @if (u.bloqueado) {
+                  <span class="badge text-bg-warning">Bloqueada</span>
+                } @else {
+                  <span class="badge {{ u.activo ? 'text-bg-success' : 'text-bg-light border' }}">{{ u.activo ? 'Activa' : 'Inactiva' }}</span>
+                }
+              </td>
+              <td class="text-end text-nowrap">
+                @if (claveId() === u.id) {
+                  <div class="d-inline-flex gap-1 align-items-start">
+                    <input type="text" class="form-control form-control-sm" style="width: 11rem" placeholder="Nueva contraseña"
+                           [formControl]="nuevaClave" [class.is-invalid]="nuevaClave.invalid && nuevaClave.touched"
+                           [attr.aria-label]="'Nueva contraseña para ' + u.username" />
+                    <button type="button" class="btn btn-sm btn-vitalis" (click)="guardarClave(u)" [disabled]="procesandoId() === u.id">Guardar</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="claveId.set(null)">×</button>
+                  </div>
+                } @else {
+                  @if (u.bloqueado) {
+                    <button type="button" class="btn btn-sm btn-outline-warning me-1" (click)="cambiarEstado(u, 'desbloquear')" [disabled]="procesandoId() === u.id">Desbloquear</button>
+                  }
+                  <button type="button" class="btn btn-sm btn-outline-secondary me-1" (click)="abrirClave(u)">Contraseña</button>
+                  @if (u.activo) {
+                    <button type="button" class="btn btn-sm btn-outline-danger" (click)="cambiarEstado(u, 'desactivar')"
+                            [disabled]="procesandoId() === u.id || u.username === yo">Desactivar</button>
+                  } @else {
+                    <button type="button" class="btn btn-sm btn-outline-success" (click)="cambiarEstado(u, 'activar')" [disabled]="procesandoId() === u.id">Activar</button>
+                  }
+                }
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="text-secondary">No hay cuentas en este filtro.</td></tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}
