@@ -1,0 +1,35 @@
+@if (error(); as mensaje) {
+  <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+} @else if (citas() !== null) {
+  <div class="row g-3 mb-3">
+    <div class="col-12 col-lg-7">
+      <section class="destacada h-100">
+        <p class="small text-secondary mb-1">Tu próxima cita</p>
+        @if (proximas()[0]; as c) {
+          <p class="h4 fw-bold mb-1">{{ fechaLarga(c.fecha) }}</p>
+          <p class="h2 fw-bold mb-1">{{ horaCorta(c.hora) }}</p>
+          <p class="mb-3 text-secondary">{{ c.especialidad }} · {{ c.medico }} · Consultorio {{ c.consultorio }}</p>
+          @if (c.estado === 'PENDIENTE') {
+            <p class="small mb-2">Falta confirmarla: si no la confirmas en 5 minutos, el turno se libera.</p>
+          }
+          <a routerLink="/mis-citas" class="btn btn-light btn-sm">
+            {{ c.estado === 'PENDIENTE' ? 'Confirmar' : 'Reprogramar o cancelar' }}
+          </a>
+        } @else {
+          <p class="h5 fw-bold mb-3">No tienes citas próximas.</p>
+          <a routerLink="/reservar" class="btn btn-light btn-sm">Reservar una cita</a>
+        }
+      </section>
+    </div>
+    <div class="col-6 col-lg">
+      <article class="kpi"><p class="kpi__rotulo">Citas próximas</p><p class="kpi__valor">{{ proximas().length }}</p>
+        <p class="kpi__detalle">Máximo 3 a la vez</p></article>
+    </div>
+    <div class="col-6 col-lg">
+      <article class="kpi"><p class="kpi__rotulo">Consultas atendidas</p><p class="kpi__valor">{{ atendidas() }}</p>
+        <p class="kpi__detalle">En tu historial</p></article>
+    </div>
+  </div>
+} @else {
+  <p class="text-secondary"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando tus citas…</p>
+}

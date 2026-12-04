@@ -1,36 +1,47 @@
-<section class="mb-4">
-  <h1 class="h3 fw-bold mb-1">Bienvenido, {{ auth.usuario()?.username }}</h1>
-  <p class="text-secondary mb-0">
-    Has ingresado como <strong>{{ nombreRol() }}</strong
-    >.
+<section class="mb-3 d-flex flex-wrap justify-content-between align-items-end gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Bienvenido, {{ auth.usuario()?.username }}</h1>
+    <p class="text-secondary mb-0">
+      Has ingresado como <strong>{{ nombreRol() }}</strong>.
+    </p>
+  </div>
+  <p class="estado small mb-0">
+    @if (verificado()) {
+      <span class="text-success">● Conectado con la API</span>
+    } @else if (errorVerificacion()) {
+      <span class="text-danger">● No se pudo verificar la sesión con el backend.</span>
+    }
   </p>
 </section>
 
+@switch (auth.usuario()?.rol) {
+  @case ('ADMIN') {
+    <app-dashboard-admin />
+  }
+  @case ('RECEPCIONISTA') {
+    <app-resumen-dia />
+  }
+  @case ('MEDICO') {
+    <app-resumen-dia />
+  }
+  @case ('PACIENTE') {
+    <app-inicio-paciente />
+  }
+}
+
 @if (opciones().length) {
-  <div class="row g-3 mb-4">
+  <h2 class="h6 text-uppercase text-secondary mt-4 mb-3">Accesos rápidos</h2>
+  <div class="row g-3 mb-2">
     @for (opcion of opciones(); track opcion.ruta) {
-      <div class="col-12 col-md-6">
+      <div class="col-12 col-md-6 col-xl-4">
         <a class="card opcion h-100" [routerLink]="opcion.ruta">
-          <div class="card-body">
-            <h2 class="h6 fw-bold mb-1">{{ opcion.titulo }}</h2>
-            <p class="text-secondary small mb-2">{{ opcion.descripcion }}</p>
+          <div class="card-body py-3">
+            <h3 class="h6 fw-bold mb-1">{{ opcion.titulo }}</h3>
+            <p class="text-secondary small mb-1">{{ opcion.descripcion }}</p>
             <span class="opcion__requisito">{{ opcion.requisito }}</span>
           </div>
         </a>
       </div>
     }
   </div>
-} @else {
-  <p class="text-secondary">Tu rol todavía no tiene opciones habilitadas en el sistema.</p>
 }
-
-<p class="estado small mb-0">
-  @if (verificado(); as usuario) {
-    <span class="text-success">● Conectado con la API</span>
-    <span class="text-secondary">&nbsp;— token JWT verificado para {{ usuario.username }}.</span>
-  } @else if (errorVerificacion()) {
-    <span class="text-danger">● No se pudo verificar la sesión con el backend.</span>
-  } @else {
-    <span class="text-secondary">Verificando sesión…</span>
-  }
-</p>
