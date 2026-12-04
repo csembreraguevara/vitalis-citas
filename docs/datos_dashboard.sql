@@ -3,7 +3,7 @@
 -- Genera citas en los turnos reales de cada médico activo, desde 4 semanas
 -- atrás hasta 2 semanas adelante, con estados realistas:
 --   pasadas: 72 % ATENDIDA, 13 % NO_ASISTIO, 15 % CANCELADA
---   futuras: 88 % CONFIRMADA, 12 % CANCELADA
+--   futuras: 88 % CONFIRMADA, 12 % CANCELADA; cada paciente queda con 2 citas futuras como máximo (RN05)
 -- Ocupa alrededor del 45 % de los turnos. Es idempotente en lo posible:
 -- los pacientes se insertan con INSERT IGNORE (DNI único) y las citas
 -- respetan el índice único de turno (uk_cita_slot).
@@ -67,8 +67,19 @@ BEGIN
       SET v_hora = v_inicio;
       WHILE ADDTIME(v_hora, SEC_TO_TIME(v_dur * 60)) <= v_hasta DO
         -- Hoy solo se generan citas en horas que aún no pasaron.
+        SET v_paciente = NULL;
         IF RAND() < 0.45 AND (v_dia <> v_hoy OR v_hora > CURTIME()) THEN
-          SELECT id_paciente, id_usuario INTO v_paciente, v_usuario_pac FROM paciente ORDER BY RAND() LIMIT 1;
+          -- RN05: para las fechas futuras solo se eligen pacientes con menos de 2 citas futuras activas,
+          -- así nadie llega al tope de 3 y siempre se le puede reservar una cita más.
+          SELECT p.id_paciente, p.id_usuario INTO v_paciente, v_usuario_pac FROM paciente p
+          WHERE v_dia < v_hoy
+             OR (SELECT COUNT(*) FROM cita c WHERE c.id_paciente = p.id_paciente
+                   AND c.estado IN ('PENDIENTE', 'CONFIRMADA') AND c.fecha >= v_hoy) < 2
+          ORDER BY RAND() LIMIT 1;
+          -- Si ningún paciente califica, el SELECT dispara NOT FOUND: se restablece la marca del cursor y se salta el turno.
+          SET v_listo = 0;
+        END IF;
+        IF v_paciente IS NOT NULL THEN
           SET v_azar = RAND();
           IF v_dia < v_hoy THEN
             SET v_estado = IF(v_azar < 0.72, 'ATENDIDA', IF(v_azar < 0.85, 'NO_ASISTIO', 'CANCELADA'));
