@@ -1,0 +1,98 @@
+// Estilos compartidos por los paneles de inicio (dashboard del administrador, resumen del día e inicio del paciente).
+.kpi,
+.tarjeta {
+  background: #fff;
+  border: 1px solid #e3e8ea;
+  border-radius: 0.75rem;
+  padding: 1rem 1.1rem;
+}
+
+.kpi {
+  height: 100%;
+}
+
+.kpi__rotulo {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-bottom: 0.25rem;
+}
+
+.kpi__oe {
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: var(--vitalis-primario);
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+  padding: 0 0.35rem;
+  margin-left: 0.25rem;
+}
+
+.kpi__valor {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #111827;
+  margin-bottom: 0.35rem;
+}
+
+.kpi__detalle {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-bottom: 0;
+}
+
+.kpi__detalle--ok {
+  color: var(--vitalis-primario);
+  font-weight: 600;
+}
+
+.tarjeta__titulo {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0;
+}
+
+.barra {
+  height: 0.5rem;
+  background: #e6efee;
+  border-radius: 1rem;
+  overflow: hidden;
+  margin-top: 0.3rem;
+
+  span {
+    display: block;
+    height: 100%;
+    max-width: 100%;
+    background: var(--vitalis-primario);
+    border-radius: 1rem;
+  }
+}
+
+.fila-cita {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid #eef1f2;
+
+  &:first-of-type {
+    border-top: 0;
+  }
+}
+
+.fila-cita__hora {
+  font-weight: 700;
+  color: var(--vitalis-primario);
+  min-width: 3rem;
+}
+
+.destacada {
+  background: linear-gradient(135deg, var(--vitalis-primario) 0%, var(--vitalis-primario-oscuro) 100%);
+  color: #fff;
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.35rem;
+
+  .text-secondary {
+    color: rgb(255 255 255 / 80%) !important;
+  }
+}

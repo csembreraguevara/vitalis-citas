@@ -4,11 +4,17 @@ import { RouterLink } from '@angular/router';
 import { UsuarioActual } from '../../core/models/auth.models';
 import { NOMBRE_ROL, opcionesPara } from '../../core/navegacion';
 import { AuthService } from '../../core/services/auth.service';
+import { DashboardAdmin } from './dashboard-admin/dashboard-admin';
+import { InicioPaciente } from './inicio-paciente/inicio-paciente';
+import { ResumenDia } from './resumen-dia/resumen-dia';
 
-/** Página de inicio después de iniciar sesión. La barra y el menú los pone el Shell. */
+/**
+ * Página de inicio según el rol: dashboard de indicadores (administrador), resumen del día (recepción y médico)
+ * o próxima cita (paciente), y debajo los accesos rápidos. La barra y el menú los pone el Shell.
+ */
 @Component({
   selector: 'app-panel',
-  imports: [RouterLink],
+  imports: [RouterLink, DashboardAdmin, ResumenDia, InicioPaciente],
   templateUrl: './panel.html',
   styleUrl: './panel.scss',
 })

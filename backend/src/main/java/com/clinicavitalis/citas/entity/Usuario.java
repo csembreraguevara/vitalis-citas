@@ -83,6 +83,18 @@ public class Usuario {
         ultimoAcceso = ahora;
     }
 
+    /** El administrador levanta el bloqueo por intentos fallidos antes de que venza. */
+    public void desbloquear() {
+        intentosFallidos = 0;
+        bloqueadoHasta = null;
+    }
+
+    /** El administrador asigna una nueva contraseña (ya convertida en hash BCrypt) y levanta el bloqueo. */
+    public void cambiarClave(String nuevoHash) {
+        this.passwordHash = nuevoHash;
+        desbloquear();
+    }
+
     public Long getId() {
         return id;
     }

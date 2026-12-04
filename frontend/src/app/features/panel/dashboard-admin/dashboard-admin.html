@@ -1,0 +1,92 @@
+@if (error(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (datos(); as d) {
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-xl-3">
+      <article class="kpi">
+        <p class="kpi__rotulo">Citas de hoy</p>
+        <p class="kpi__valor">{{ d.citasHoy }}</p>
+        <p class="kpi__detalle">{{ d.porAtenderHoy }} por atender</p>
+      </article>
+    </div>
+    <div class="col-6 col-xl-3">
+      <article class="kpi">
+        <p class="kpi__rotulo">Ocupación de la semana</p>
+        <p class="kpi__valor">{{ d.ocupacionSemana | number: '1.0-1' }} %</p>
+        <div class="barra" aria-hidden="true"><span [style.width.%]="d.ocupacionSemana"></span></div>
+      </article>
+    </div>
+    <div class="col-6 col-xl-3">
+      <article class="kpi">
+        <p class="kpi__rotulo">Reservas por el portal <span class="kpi__oe">OE1</span></p>
+        <p class="kpi__valor">{{ d.porcentajePortal | number: '1.0-1' }} %</p>
+        <p class="kpi__detalle" [class.kpi__detalle--ok]="cumple(d.porcentajePortal, 40, true)">
+          Meta ≥ 40 % · {{ cumple(d.porcentajePortal, 40, true) ? 'cumplida' : 'en camino' }}
+        </p>
+      </article>
+    </div>
+    <div class="col-6 col-xl-3">
+      <article class="kpi">
+        <p class="kpi__rotulo">Inasistencia, 30 días <span class="kpi__oe">OE4</span></p>
+        <p class="kpi__valor">{{ d.tasaInasistencia | number: '1.0-1' }} %</p>
+        <p class="kpi__detalle" [class.kpi__detalle--ok]="cumple(d.tasaInasistencia, 10, false)">
+          Meta ≤ 10 % · línea base 18 %
+        </p>
+      </article>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-xl-8">
+      <section class="tarjeta h-100">
+        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+          <h2 class="tarjeta__titulo">Citas por día</h2>
+          <span class="small text-secondary">4 semanas atrás y la próxima semana</span>
+        </div>
+        <app-grafico-citas [serie]="d.serie" [hoy]="d.hoy" />
+        <p class="small text-secondary mb-0 mt-2">
+          {{ d.canceladas30 }} cancelaciones en 30 días · {{ d.pacientes }} pacientes, {{ d.cuentasPortal }} con cuenta en el portal
+        </p>
+      </section>
+    </div>
+    <div class="col-12 col-xl-4">
+      <section class="tarjeta h-100">
+        <h2 class="tarjeta__titulo mb-3">Ocupación por especialidad</h2>
+        @for (o of d.ocupacion; track o.especialidad) {
+          <div class="mb-3">
+            <div class="d-flex justify-content-between small">
+              <span class="fw-semibold">{{ o.especialidad }}</span>
+              <span class="text-secondary">{{ o.citas }} / {{ o.turnos }} turnos · {{ o.porcentaje | number: '1.0-1' }} %</span>
+            </div>
+            <div class="barra" aria-hidden="true"><span [style.width.%]="o.porcentaje"></span></div>
+          </div>
+        } @empty {
+          <p class="text-secondary small">Ningún médico activo tiene horario esta semana.</p>
+        }
+      </section>
+    </div>
+  </div>
+
+  <section class="tarjeta mt-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+      <h2 class="tarjeta__titulo">Próximas citas de hoy</h2>
+      <a routerLink="/agenda" class="small">Ver la agenda completa</a>
+    </div>
+    @for (c of d.proximasHoy; track c.id) {
+      <div class="fila-cita">
+        <span class="fila-cita__hora">{{ horaCorta(c.hora) }}</span>
+        <span class="flex-grow-1">{{ c.paciente }} <span class="text-secondary">· {{ c.especialidad }}, {{ c.medico }}</span></span>
+        <span class="small text-secondary">{{ c.consultorio }}</span>
+      </div>
+    } @empty {
+      <p class="text-secondary small mb-0">No quedan citas por atender hoy.</p>
+    }
+  </section>
+} @else {
+  <p class="text-secondary">
+    <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Calculando indicadores…
+  </p>
+}

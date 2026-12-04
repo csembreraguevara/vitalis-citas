@@ -1,0 +1,55 @@
+@if (error(); as mensaje) {
+  <div class="alert alert-danger d-flex flex-wrap align-items-center gap-3" role="alert">
+    <span>{{ mensaje }}</span>
+    <button type="button" class="btn btn-sm btn-outline-danger" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (datos(); as d) {
+  <p class="text-secondary small mb-2">{{ fechaLarga(d.fecha) }} · {{ d.alcance }}</p>
+  <div class="row g-3 mb-3">
+    <div class="col-6 col-lg-3">
+      <article class="kpi"><p class="kpi__rotulo">Citas de hoy</p><p class="kpi__valor">{{ d.total }}</p>
+        <div class="barra" aria-hidden="true"><span [style.width.%]="avance(d)"></span></div>
+        <p class="kpi__detalle mt-1">{{ avance(d) }} % del día resuelto</p></article>
+    </div>
+    <div class="col-6 col-lg-3">
+      <article class="kpi"><p class="kpi__rotulo">Por atender</p><p class="kpi__valor">{{ d.porAtender }}</p></article>
+    </div>
+    <div class="col-6 col-lg-3">
+      <article class="kpi"><p class="kpi__rotulo">Atendidas</p><p class="kpi__valor">{{ d.atendidas }}</p></article>
+    </div>
+    <div class="col-6 col-lg-3">
+      <article class="kpi"><p class="kpi__rotulo">No asistieron</p><p class="kpi__valor">{{ d.noAsistio }}</p></article>
+    </div>
+  </div>
+
+  <div class="row g-3">
+    <div class="col-12 col-lg-5">
+      <section class="destacada h-100">
+        <p class="small text-secondary mb-1">Siguiente cita</p>
+        @if (d.siguiente; as s) {
+          <p class="h2 fw-bold mb-1">{{ horaCorta(s.hora) }}</p>
+          <p class="fw-semibold mb-1">{{ s.paciente }}</p>
+          <p class="small text-secondary mb-3">{{ s.especialidad }} · {{ s.medico }} · Consultorio {{ s.consultorio }}</p>
+          <a routerLink="/agenda" class="btn btn-light btn-sm">Ir a la agenda</a>
+        } @else {
+          <p class="fw-semibold mb-0">No quedan citas por atender hoy.</p>
+        }
+      </section>
+    </div>
+    <div class="col-12 col-lg-7">
+      <section class="tarjeta h-100">
+        <h2 class="tarjeta__titulo mb-2">Por atender</h2>
+        @for (c of d.proximas; track c.id) {
+          <div class="fila-cita">
+            <span class="fila-cita__hora">{{ horaCorta(c.hora) }}</span>
+            <span class="flex-grow-1">{{ c.paciente }} <span class="text-secondary">· {{ c.medico }}</span></span>
+          </div>
+        } @empty {
+          <p class="text-secondary small mb-0">Todo atendido por hoy.</p>
+        }
+      </section>
+    </div>
+  </div>
+} @else {
+  <p class="text-secondary"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Cargando el día…</p>
+}
