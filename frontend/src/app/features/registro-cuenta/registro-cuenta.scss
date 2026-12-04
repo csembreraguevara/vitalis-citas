@@ -1,0 +1,5 @@
+// El formulario de registro tiene más campos que el de inicio de sesión: se ensancha.
+.login__form.registro {
+  max-width: 560px;
+  padding: 2rem 0;
+}

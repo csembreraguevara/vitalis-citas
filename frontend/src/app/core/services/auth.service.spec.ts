@@ -61,6 +61,31 @@ describe('AuthService', () => {
     expect(service.autenticado()).toBe(false);
   });
 
+  it('RF001: al crear la cuenta queda la sesión del paciente iniciada', () => {
+    service
+      .registrar({
+        dni: '48372916',
+        nombres: 'Carla',
+        apellidos: 'Valdivia',
+        fechaNacimiento: '1994-02-18',
+        sexo: 'F',
+        email: 'carla@correo.com',
+        password: 'Clave2026',
+      })
+      .subscribe();
+
+    const req = http.expectOne(`${environment.apiUrl}/auth/registro`);
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body.email).toBe('carla@correo.com');
+    req.flush(
+      { token: 'nuevo.jwt', tipo: 'Bearer', expiraEnSegundos: 3600, username: 'carla@correo.com', rol: 'PACIENTE' },
+      { status: 201, statusText: 'Created' },
+    );
+
+    expect(service.autenticado()).toBe(true);
+    expect(service.usuario()?.rol).toBe('PACIENTE');
+  });
+
   it('cierra la sesión con logout', () => {
     service.login({ username: 'admin', password: 'Vitalis2026' }).subscribe();
     http.expectOne(`${environment.apiUrl}/auth/login`).flush({
