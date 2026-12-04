@@ -6,8 +6,10 @@ import { finalize } from 'rxjs';
 
 import { ESTADO_CITA, fechaLarga, horaCorta } from '../../core/formato';
 import { mensajeDeError } from '../../core/http/mensaje-error';
-import { Cita } from '../../core/models/citas.models';
+import { Cita, Turno } from '../../core/models/citas.models';
+import { CatalogoService } from '../../core/services/catalogo.service';
 import { CitaService } from '../../core/services/cita.service';
+import { fechaEnRango, fechaIso, sumarDias } from '../reservar/validadores';
 
 type EstadoVista = 'cargando' | 'listo' | 'error';
 
@@ -25,6 +27,7 @@ const HORAS_MINIMAS_CANCELACION = 2; // RN03
 })
 export class MisCitas implements OnInit {
   private readonly citaService = inject(CitaService);
+  private readonly catalogo = inject(CatalogoService);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly estadoVista = signal<EstadoVista>('cargando');
@@ -48,6 +51,19 @@ export class MisCitas implements OnInit {
   protected readonly motivo = new FormControl('', {
     nonNullable: true,
     validators: [Validators.required, Validators.maxLength(250)],
+  });
+
+  // Reprogramación (RF011): misma lógica de "una cita a la vez" que la cancelación.
+  protected readonly reprogramandoId = signal<number | null>(null);
+  protected readonly turnos = signal<Turno[]>([]);
+  protected readonly cargandoTurnos = signal(false);
+  protected readonly sinAtencion = signal(false);
+  protected readonly horaNueva = signal<string | null>(null);
+  protected readonly hoy = fechaIso(new Date());
+  protected readonly limite = fechaIso(sumarDias(new Date(), 60));
+  protected readonly fechaNueva = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, fechaEnRango(60)], // RN04
   });
 
   protected readonly estado = ESTADO_CITA;
@@ -81,7 +97,77 @@ export class MisCitas implements OnInit {
     return Date.now() < limite;
   }
 
+  protected abrirReprogramacion(cita: Cita): void {
+    this.cancelandoId.set(null);
+    this.reprogramandoId.set(cita.id);
+    this.fechaNueva.reset();
+    this.turnos.set([]);
+    this.horaNueva.set(null);
+    this.sinAtencion.set(false);
+    this.errorAccion.set(null);
+    this.aviso.set(null);
+  }
+
+  protected cerrarReprogramacion(): void {
+    this.reprogramandoId.set(null);
+    this.errorAccion.set(null);
+  }
+
+  /** Trae los turnos del mismo médico para la fecha elegida (RF008). */
+  protected buscarTurnos(cita: Cita): void {
+    this.horaNueva.set(null);
+    this.turnos.set([]);
+    this.sinAtencion.set(false);
+    this.fechaNueva.markAsTouched();
+    if (this.fechaNueva.invalid) {
+      return;
+    }
+    this.cargandoTurnos.set(true);
+    this.errorAccion.set(null);
+    this.catalogo
+      .disponibilidad(cita.idMedico, this.fechaNueva.value)
+      .pipe(finalize(() => this.cargandoTurnos.set(false)))
+      .subscribe({
+        next: (disponibilidad) => {
+          // No se ofrece el mismo turno que ya tiene la cita.
+          const otros = disponibilidad.turnos.filter(
+            (t) => !(disponibilidad.fecha === cita.fecha && t.hora === cita.hora),
+          );
+          this.turnos.set(otros);
+          this.sinAtencion.set(otros.length === 0);
+        },
+        error: (error) => this.errorAccion.set(mensajeDeError(error)),
+      });
+  }
+
+  protected reprogramar(cita: Cita): void {
+    const hora = this.horaNueva();
+    if (!hora) {
+      this.errorAccion.set('Elige uno de los turnos libres.');
+      return;
+    }
+    this.enviando.set(true);
+    this.errorAccion.set(null);
+    this.citaService
+      .reprogramar(cita.id, this.fechaNueva.value, hora)
+      .pipe(finalize(() => this.enviando.set(false)))
+      .subscribe({
+        next: (actualizada) => {
+          this.reemplazar(actualizada);
+          this.reprogramandoId.set(null);
+          this.aviso.set(
+            `Tu cita quedó para el ${fechaLarga(actualizada.fecha).toLowerCase()} a las ${horaCorta(actualizada.hora)}.`,
+          );
+        },
+        error: (error) => {
+          this.errorAccion.set(mensajeDeError(error));
+          this.buscarTurnos(cita); // si alguien tomó el turno, se refresca la lista
+        },
+      });
+  }
+
   protected abrirCancelacion(cita: Cita): void {
+    this.reprogramandoId.set(null);
     this.cancelandoId.set(cita.id);
     this.motivo.reset();
     this.errorAccion.set(null);

@@ -23,6 +23,11 @@ export class CitaService {
     return this.http.patch<Cita>(`${this.api}/${idCita}/cancelar`, { motivo });
   }
 
+  /** RF011: mueve una cita confirmada a otra fecha y hora con el mismo médico. */
+  reprogramar(idCita: number, fecha: string, hora: string): Observable<Cita> {
+    return this.http.patch<Cita>(`${this.api}/${idCita}/reprogramar`, { fecha, hora });
+  }
+
   misCitas(): Observable<Cita[]> {
     return this.http.get<Cita[]>(`${this.api}/mis-citas`);
   }

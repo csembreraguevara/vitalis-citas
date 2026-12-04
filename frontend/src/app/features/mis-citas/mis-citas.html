@@ -92,6 +92,84 @@
                     </button>
                   </div>
                 </div>
+              } @else if (reprogramandoId() === cita.id) {
+                <div class="cancelacion mt-3">
+                  <p class="small fw-semibold mb-2">
+                    Elige otra fecha y hora con {{ cita.medico }}
+                  </p>
+                  <div class="d-flex flex-wrap align-items-start gap-2">
+                    <div>
+                      <label [for]="'fecha-' + cita.id" class="visually-hidden">Nueva fecha</label>
+                      <input
+                        [id]="'fecha-' + cita.id"
+                        type="date"
+                        class="form-control form-control-sm"
+                        [formControl]="fechaNueva"
+                        [min]="hoy"
+                        [max]="limite"
+                        [class.is-invalid]="fechaNueva.invalid && fechaNueva.touched"
+                        (change)="buscarTurnos(cita)"
+                      />
+                      <div class="invalid-feedback">
+                        @if (fechaNueva.hasError('fechaPasada')) {
+                          La fecha no puede ser anterior a hoy.
+                        } @else if (fechaNueva.hasError('fechaLejana')) {
+                          Solo hasta 60 días de anticipación.
+                        } @else {
+                          Elige la nueva fecha.
+                        }
+                      </div>
+                    </div>
+                  </div>
+
+                  @if (cargandoTurnos()) {
+                    <p class="small text-secondary mt-2 mb-0">
+                      <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                      Buscando turnos…
+                    </p>
+                  } @else if (sinAtencion()) {
+                    <p class="small text-secondary mt-2 mb-0">
+                      El médico no atiende ese día. Prueba con otra fecha.
+                    </p>
+                  } @else if (turnos().length) {
+                    <div class="d-flex flex-wrap gap-1 mt-2" role="group" aria-label="Turnos">
+                      @for (turno of turnos(); track turno.hora) {
+                        <button
+                          type="button"
+                          class="btn btn-sm"
+                          [class.btn-vitalis]="horaNueva() === turno.hora"
+                          [class.btn-outline-secondary]="horaNueva() !== turno.hora"
+                          [disabled]="!turno.disponible"
+                          [class.text-decoration-line-through]="!turno.disponible"
+                          (click)="horaNueva.set(turno.hora)"
+                        >
+                          {{ horaCorta(turno.hora) }}
+                        </button>
+                      }
+                    </div>
+                  }
+
+                  @if (errorAccion(); as mensaje) {
+                    <p class="text-danger small mt-2 mb-0">{{ mensaje }}</p>
+                  }
+                  <div class="d-flex gap-2 mt-3">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-vitalis"
+                      (click)="reprogramar(cita)"
+                      [disabled]="enviando() || !horaNueva()"
+                    >
+                      Cambiar a esta fecha
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      (click)="cerrarReprogramacion()"
+                    >
+                      Volver
+                    </button>
+                  </div>
+                </div>
               } @else {
                 <div class="d-flex flex-wrap align-items-center gap-2 mt-3">
                   @if (cita.estado === 'PENDIENTE') {
@@ -104,6 +182,15 @@
                       Confirmar
                     </button>
                   }
+                  @if (cita.estado === 'CONFIRMADA' && puedeCancelar(cita)) {
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary"
+                      (click)="abrirReprogramacion(cita)"
+                    >
+                      Reprogramar
+                    </button>
+                  }
                   @if (puedeCancelar(cita)) {
                     <button
                       type="button"
@@ -114,7 +201,7 @@
                     </button>
                   } @else {
                     <span class="small text-secondary">
-                      Ya no se puede cancelar (faltan menos de 2 horas).
+                      Ya no se puede cancelar ni reprogramar (faltan menos de 2 horas).
                     </span>
                   }
                 </div>
@@ -125,7 +212,7 @@
           <p class="text-secondary">No tienes citas próximas.</p>
         }
 
-        @if (errorAccion() && cancelandoId() === null) {
+        @if (errorAccion() && cancelandoId() === null && reprogramandoId() === null) {
           <p class="text-danger small">{{ errorAccion() }}</p>
         }
       </section>
