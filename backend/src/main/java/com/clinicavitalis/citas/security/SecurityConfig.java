@@ -22,7 +22,7 @@ import java.util.List;
  * Cadena de filtros de seguridad (RF002, RF003, RNF001):
  * <ul>
  *   <li>Sesión sin estado (STATELESS): cada petición trae su JWT.</li>
- *   <li>Rutas públicas: inicio de sesión. El resto exige token.</li>
+ *   <li>Rutas públicas: inicio de sesión, registro de pacientes (RF001) y catálogo. El resto exige token.</li>
  *   <li>Sin token o con token inválido: 401. Rol no permitido: 403.</li>
  *   <li>Contraseñas con BCrypt.</li>
  *   <li>CORS habilitado para el frontend Angular (puerto 4200).</li>
@@ -39,7 +39,7 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(sesion -> sesion.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(rutas -> rutas
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/registro").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/especialidades", "/api/medicos").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated())
