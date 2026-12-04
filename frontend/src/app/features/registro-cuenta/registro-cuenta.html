@@ -1,0 +1,134 @@
+<main class="login">
+  <section class="login__marca">
+    <div class="login__logo" aria-hidden="true">+</div>
+    <h1>Clínica Vitalis</h1>
+    <p class="login__lema">Crea tu cuenta y reserva tus citas sin llamar a la clínica.</p>
+    <ul class="login__puntos">
+      <li>Consulta la disponibilidad de los médicos en tiempo real</li>
+      <li>Reprograma o cancela tus citas desde el celular</li>
+      <li>Si ya te atendiste en la clínica, usa el mismo correo que diste en recepción</li>
+    </ul>
+  </section>
+
+  <section class="login__panel">
+    <form class="login__form registro" [formGroup]="form" (ngSubmit)="crear()" novalidate>
+      <h2>Crear cuenta de paciente</h2>
+      <p class="text-secondary mb-4">Tu correo será tu usuario. Los campos con * son obligatorios.</p>
+
+      <div class="row g-3">
+        <div class="col-12 col-sm-5">
+          <label for="cta-dni" class="form-label small">DNI *</label>
+          <input id="cta-dni" class="form-control" formControlName="dni" inputmode="numeric" maxlength="8"
+            autocomplete="off" [class.is-invalid]="invalido('dni')" />
+          <div class="invalid-feedback">El DNI tiene exactamente 8 dígitos.</div>
+        </div>
+        <div class="col-12 col-sm-7">
+          <label for="cta-nacimiento" class="form-label small">Fecha de nacimiento *</label>
+          <input id="cta-nacimiento" type="date" class="form-control" formControlName="fechaNacimiento"
+            [class.is-invalid]="invalido('fechaNacimiento')" />
+          <div class="invalid-feedback">
+            @if (form.controls.fechaNacimiento.hasError('futura')) {
+              La fecha no puede ser futura.
+            } @else {
+              Ingresa tu fecha de nacimiento.
+            }
+          </div>
+        </div>
+
+        <div class="col-12 col-sm-6">
+          <label for="cta-nombres" class="form-label small">Nombres *</label>
+          <input id="cta-nombres" class="form-control" formControlName="nombres" autocomplete="given-name"
+            [class.is-invalid]="invalido('nombres')" />
+          <div class="invalid-feedback">Ingresa tus nombres.</div>
+        </div>
+        <div class="col-12 col-sm-6">
+          <label for="cta-apellidos" class="form-label small">Apellidos *</label>
+          <input id="cta-apellidos" class="form-control" formControlName="apellidos" autocomplete="family-name"
+            [class.is-invalid]="invalido('apellidos')" />
+          <div class="invalid-feedback">Ingresa tus apellidos.</div>
+        </div>
+
+        <div class="col-12 col-sm-6">
+          <span class="form-label small d-block">Sexo *</span>
+          <div class="d-flex gap-3 pt-1">
+            <div class="form-check">
+              <input id="cta-sexo-f" class="form-check-input" type="radio" value="F" formControlName="sexo"
+                [class.is-invalid]="invalido('sexo')" />
+              <label class="form-check-label" for="cta-sexo-f">Femenino</label>
+            </div>
+            <div class="form-check">
+              <input id="cta-sexo-m" class="form-check-input" type="radio" value="M" formControlName="sexo"
+                [class.is-invalid]="invalido('sexo')" />
+              <label class="form-check-label" for="cta-sexo-m">Masculino</label>
+            </div>
+          </div>
+          @if (invalido('sexo')) {
+            <div class="small text-danger mt-1">Elige una opción.</div>
+          }
+        </div>
+        <div class="col-12 col-sm-6">
+          <label for="cta-telefono" class="form-label small">Celular (opcional)</label>
+          <input id="cta-telefono" type="tel" inputmode="numeric" maxlength="9" class="form-control"
+            formControlName="telefono" autocomplete="tel" [class.is-invalid]="invalido('telefono')" />
+          <div class="invalid-feedback">Debe tener 9 dígitos y empezar con 9.</div>
+        </div>
+
+        <div class="col-12">
+          <label for="cta-email" class="form-label small">Correo *</label>
+          <input id="cta-email" type="email" class="form-control" formControlName="email" autocomplete="email"
+            [class.is-invalid]="invalido('email')" />
+          <div class="invalid-feedback">
+            @if (form.controls.email.hasError('required')) {
+              Ingresa tu correo: será tu usuario.
+            } @else {
+              Revisa el correo (ejemplo: nombre&#64;correo.com).
+            }
+          </div>
+        </div>
+
+        <div class="col-12 col-sm-6">
+          <label for="cta-password" class="form-label small">Contraseña *</label>
+          <input id="cta-password" [type]="verClave() ? 'text' : 'password'" class="form-control"
+            formControlName="password" autocomplete="new-password" [class.is-invalid]="invalido('password')" />
+          <div class="invalid-feedback">Al menos 8 caracteres, con letras y números.</div>
+        </div>
+        <div class="col-12 col-sm-6">
+          <label for="cta-confirmacion" class="form-label small">Repite la contraseña *</label>
+          <input id="cta-confirmacion" [type]="verClave() ? 'text' : 'password'" class="form-control"
+            formControlName="confirmacion" autocomplete="new-password" [class.is-invalid]="confirmacionInvalida()" />
+          <div class="invalid-feedback">Las contraseñas no coinciden.</div>
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            <input id="cta-ver" class="form-check-input" type="checkbox" [checked]="verClave()"
+              (change)="verClave.set(!verClave())" />
+            <label class="form-check-label small" for="cta-ver">Mostrar contraseña</label>
+          </div>
+        </div>
+      </div>
+
+      @if (error(); as mensaje) {
+        <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+          {{ mensaje }}
+          @if (detalles().length) {
+            <ul class="mb-0 mt-1 small">
+              @for (detalle of detalles(); track detalle) {
+                <li>{{ detalle }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
+
+      <button type="submit" class="btn btn-vitalis w-100 mt-4" [disabled]="enviando()">
+        @if (enviando()) {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Creando tu cuenta…
+        } @else {
+          Crear cuenta
+        }
+      </button>
+      <p class="text-center mt-3 mb-0">¿Ya tienes cuenta? <a routerLink="/login">Inicia sesión</a></p>
+    </form>
+  </section>
+</main>

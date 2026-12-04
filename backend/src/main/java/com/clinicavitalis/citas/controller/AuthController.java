@@ -1,11 +1,15 @@
 package com.clinicavitalis.citas.controller;
 
 import com.clinicavitalis.citas.dto.LoginRequestDTO;
+import com.clinicavitalis.citas.dto.RegistroPacienteDTO;
 import com.clinicavitalis.citas.dto.TokenResponseDTO;
 import com.clinicavitalis.citas.dto.UsuarioActualDTO;
 import com.clinicavitalis.citas.service.AuthService;
+import com.clinicavitalis.citas.service.RegistroService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,9 +27,18 @@ import org.springframework.web.bind.annotation.RestController;
 public class AuthController {
 
     private final AuthService authService;
+    private final RegistroService registroService;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, RegistroService registroService) {
         this.authService = authService;
+        this.registroService = registroService;
+    }
+
+    /** RF001: el paciente crea su cuenta y queda con la sesión iniciada. Ruta pública. */
+    @PostMapping("/registro")
+    @ResponseStatus(HttpStatus.CREATED)
+    public TokenResponseDTO registro(@Valid @RequestBody RegistroPacienteDTO solicitud, HttpServletRequest request) {
+        return registroService.registrar(solicitud, request.getRemoteAddr());
     }
 
     /** Inicia sesión y devuelve el token JWT. Ruta pública. */

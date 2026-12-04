@@ -4,7 +4,13 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { LoginRequest, Sesion, TokenResponse, UsuarioActual } from '../models/auth.models';
+import {
+  LoginRequest,
+  RegistroRequest,
+  Sesion,
+  TokenResponse,
+  UsuarioActual,
+} from '../models/auth.models';
 
 const CLAVE_SESION = 'vitalis.sesion';
 
@@ -29,16 +35,25 @@ export class AuthService {
   });
 
   login(credenciales: LoginRequest): Observable<TokenResponse> {
-    return this.http.post<TokenResponse>(`${environment.apiUrl}/auth/login`, credenciales).pipe(
-      tap((respuesta) =>
-        this.guardarSesion({
-          token: respuesta.token,
-          username: respuesta.username,
-          rol: respuesta.rol,
-          expiraEn: Date.now() + respuesta.expiraEnSegundos * 1000,
-        }),
-      ),
-    );
+    return this.http
+      .post<TokenResponse>(`${environment.apiUrl}/auth/login`, credenciales)
+      .pipe(tap((respuesta) => this.iniciarSesion(respuesta)));
+  }
+
+  /** RF001: el paciente crea su cuenta; el backend responde con el token y la sesión queda iniciada. */
+  registrar(datos: RegistroRequest): Observable<TokenResponse> {
+    return this.http
+      .post<TokenResponse>(`${environment.apiUrl}/auth/registro`, datos)
+      .pipe(tap((respuesta) => this.iniciarSesion(respuesta)));
+  }
+
+  private iniciarSesion(respuesta: TokenResponse): void {
+    this.guardarSesion({
+      token: respuesta.token,
+      username: respuesta.username,
+      rol: respuesta.rol,
+      expiraEn: Date.now() + respuesta.expiraEnSegundos * 1000,
+    });
   }
 
   /** Pide al backend los datos del usuario del token (verifica que el token sea válido). */

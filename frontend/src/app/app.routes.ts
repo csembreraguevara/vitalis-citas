@@ -15,6 +15,14 @@ export const routes: Routes = [
     title: 'Iniciar sesión · Clínica Vitalis',
   },
   {
+    // RF001: autoregistro del paciente (solo sin sesión iniciada).
+    path: 'registro',
+    loadComponent: () =>
+      import('./features/registro-cuenta/registro-cuenta').then((m) => m.RegistroCuenta),
+    canActivate: [invitadoGuard],
+    title: 'Crear cuenta · Clínica Vitalis',
+  },
+  {
     // Todas las páginas privadas comparten el layout (barra + menú).
     path: '',
     component: Shell,

@@ -123,6 +123,16 @@ public class Cita {
         motivoCancelacion = motivo;
     }
 
+    /**
+     * Mueve una cita confirmada a otra fecha y hora con el mismo médico (RF011).
+     * Las reglas de anticipación y disponibilidad las valida el servicio.
+     */
+    public void reprogramar(LocalDate nuevaFecha, LocalTime nuevaHora) {
+        exigirEstado(EstadoCita.CONFIRMADA, "reprogramar");
+        this.fecha = nuevaFecha;
+        this.hora = nuevaHora;
+    }
+
     /** Marca como expirada una reserva temporal que no se confirmó. */
     public void expirar() {
         exigirEstado(EstadoCita.PENDIENTE, "expirar");

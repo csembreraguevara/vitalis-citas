@@ -27,7 +27,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -37,7 +39,7 @@ import java.util.Set;
  * <ul>
  *   <li>RN01: un turno solo puede tener una cita activa.</li>
  *   <li>RN02: la reserva del paciente queda PENDIENTE 5 minutos hasta que la confirme.</li>
- *   <li>RN03: se cancela hasta 2 horas antes.</li>
+ *   <li>RN03: se cancela o reprograma hasta 2 horas antes.</li>
  *   <li>RN04: no se reserva en el pasado ni a más de 60 días.</li>
  *   <li>RN05: máximo 3 citas futuras activas por paciente.</li>
  *   <li>RN06: la hora debe ser un turno del horario del médico.</li>
@@ -87,20 +89,7 @@ public class CitaServiceImpl implements CitaService {
                 .filter(Medico::isActivo)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Médico no encontrado"));
 
-        LocalDateTime fechaHora = LocalDateTime.of(solicitud.fecha(), solicitud.hora());
-        if (!fechaHora.isAfter(ahora)) {
-            throw new ReglaNegocioException("No se pueden reservar citas en fechas u horas pasadas.");
-        }
-        if (solicitud.fecha().isAfter(ahora.toLocalDate().plusDays(DisponibilidadServiceImpl.MAX_DIAS_ANTICIPACION))) {
-            throw new ReglaNegocioException("Solo se puede reservar con un máximo de 60 días de anticipación.");
-        }
-        if (!disponibilidadService.turnosDelDia(medico, solicitud.fecha()).contains(solicitud.hora())) {
-            throw new ReglaNegocioException("La hora elegida no corresponde a un turno del médico.");
-        }
-        if (citaRepository.existsByMedicoIdAndFechaAndHoraAndEstadoIn(
-                medico.getId(), solicitud.fecha(), solicitud.hora(), OCUPAN_TURNO)) {
-            throw new HorarioOcupadoException();
-        }
+        validarTurnoLibre(medico, solicitud.fecha(), solicitud.hora(), ahora);
         long futuras = citaRepository.contarFuturas(paciente.getId(), FUTURAS_ACTIVAS,
                 ahora.toLocalDate(), ahora.toLocalTime());
         if (futuras >= MAX_CITAS_FUTURAS) {
@@ -167,6 +156,43 @@ public class CitaServiceImpl implements CitaService {
         return CitaDTO.de(cita);
     }
 
+    /**
+     * RF011: mueve una cita confirmada a otro turno libre del mismo médico.
+     * Aplica RN03 (hasta 2 horas antes de la cita actual) y, para el turno nuevo, RN01, RN04 y RN06.
+     * El índice único uk_cita_slot protege el caso en que dos personas tomen el turno a la vez.
+     */
+    @Override
+    @Transactional
+    public CitaDTO reprogramar(Long idCita, LocalDate nuevaFecha, LocalTime nuevaHora, String username, Rol rol) {
+        LocalDateTime ahora = LocalDateTime.now(clock);
+        citaRepository.expirarReservasVencidas(ahora);
+        Cita cita = buscarCita(idCita);
+        if (rol == Rol.PACIENTE) {
+            exigirDueno(cita, username);
+        }
+        if (cita.getEstado() != EstadoCita.CONFIRMADA) {
+            throw new ReglaNegocioException("Solo se pueden reprogramar citas confirmadas.");
+        }
+        if (ahora.isAfter(cita.getFechaHora().minusHours(HORAS_MINIMAS_CANCELACION))) {
+            throw new ReglaNegocioException("Las citas solo se pueden reprogramar hasta "
+                    + HORAS_MINIMAS_CANCELACION + " horas antes.");
+        }
+        if (cita.getFecha().equals(nuevaFecha) && cita.getHora().equals(nuevaHora)) {
+            throw new ReglaNegocioException("Elige una fecha u hora distinta a la actual.");
+        }
+        validarTurnoLibre(cita.getMedico(), nuevaFecha, nuevaHora, ahora);
+
+        String anterior = cita.getFecha() + " " + cita.getHora();
+        cita.reprogramar(nuevaFecha, nuevaHora);
+        try {
+            citaRepository.saveAndFlush(cita);
+        } catch (DataIntegrityViolationException ex) {
+            throw new HorarioOcupadoException();
+        }
+        log.info("Cita {} reprogramada por {} de {} a {} {}", cita.getId(), username, anterior, nuevaFecha, nuevaHora);
+        return CitaDTO.de(cita);
+    }
+
     @Override
     @Transactional
     public List<CitaDTO> misCitas(String username) {
@@ -188,6 +214,22 @@ public class CitaServiceImpl implements CitaService {
         }
         return pacienteRepository.findById(solicitud.idPaciente())
                 .orElseThrow(() -> new RecursoNoEncontradoException("Paciente no encontrado"));
+    }
+
+    /** RN04 (ni pasado ni más de 60 días), RN06 (turno del horario del médico) y RN01 (turno libre). */
+    private void validarTurnoLibre(Medico medico, LocalDate fecha, LocalTime hora, LocalDateTime ahora) {
+        if (!LocalDateTime.of(fecha, hora).isAfter(ahora)) {
+            throw new ReglaNegocioException("No se pueden reservar citas en fechas u horas pasadas.");
+        }
+        if (fecha.isAfter(ahora.toLocalDate().plusDays(DisponibilidadServiceImpl.MAX_DIAS_ANTICIPACION))) {
+            throw new ReglaNegocioException("Solo se puede reservar con un máximo de 60 días de anticipación.");
+        }
+        if (!disponibilidadService.turnosDelDia(medico, fecha).contains(hora)) {
+            throw new ReglaNegocioException("La hora elegida no corresponde a un turno del médico.");
+        }
+        if (citaRepository.existsByMedicoIdAndFechaAndHoraAndEstadoIn(medico.getId(), fecha, hora, OCUPAN_TURNO)) {
+            throw new HorarioOcupadoException();
+        }
     }
 
     private Cita buscarCita(Long idCita) {

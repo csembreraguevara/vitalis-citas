@@ -7,7 +7,19 @@ export interface LoginRequest {
   password: string;
 }
 
-/** Respuesta de POST /api/auth/login (TokenResponseDTO). */
+/** Cuerpo de POST /api/auth/registro (RegistroPacienteDTO, RF001). El correo será el usuario. */
+export interface RegistroRequest {
+  dni: string;
+  nombres: string;
+  apellidos: string;
+  fechaNacimiento: string;
+  sexo: 'F' | 'M';
+  telefono?: string;
+  email: string;
+  password: string;
+}
+
+/** Respuesta de POST /api/auth/login y /api/auth/registro (TokenResponseDTO). */
 export interface TokenResponse {
   token: string;
   tipo: string;
